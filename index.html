@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Game Mewarnai</title>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background: #f0f2f5; margin: 0; padding: 20px; }
+        .container { display: flex; gap: 20px; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        /* Panel Kiri: Gambar & Kuas */
+        .controls { display: flex; flex-direction: column; gap: 15px; width: 150px; }
+        .thumb-box { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        .thumb { width: 60px; height: 60px; border: 2px solid #ddd; cursor: pointer; border-radius: 5px; object-fit: contain; }
+        .thumb:hover { border-color: #007bff; }
+        
+        /* Canvas */
+        #paintCanvas { border: 2px solid #333; background: white; cursor: crosshair; border-radius: 5px; }
+
+        /* Panel Kanan: Warna */
+        .palette { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .color-circle { width: 35px; height: 35px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        
+        .toolbar { margin-top: 15px; display: flex; gap: 10px; align-items: center; }
+        button { padding: 8px 15px; cursor: pointer; border-radius: 5px; border: none; background: #007bff; color: white; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+
+    <h2>🎨 Studio Mewarnai Mini</h2>
+
+    <div class="container">
+        <div class="controls">
+            <p><strong>1. Pilih Gambar:</strong></p>
+            <div class="thumb-box">
+                <img src="https://img.icons8.com/ios/100/000000/star--v1.png" class="thumb" onclick="loadTemplate(this.src)">
+                <img src="https://img.icons8.com/ios/100/000000/apple.png" class="thumb" onclick="loadTemplate(this.src)">
+                <img src="https://img.icons8.com/ios/100/000000/cat.png" class="thumb" onclick="loadTemplate(this.src)">
+                <img src="https://img.icons8.com/ios/100/000000/home.png" class="thumb" onclick="loadTemplate(this.src)">
+                <img src="https://img.icons8.com/ios/100/000000/sun.png" class="thumb" onclick="loadTemplate(this.src)">
+            </div>
+            <hr>
+            <p><strong>2. Ukuran Kuas:</strong></p>
+            <input type="range" id="brushSize" min="1" max="20" value="5">
+        </div>
+
+        <canvas id="paintCanvas" width="500" height="400"></canvas>
+
+        <div class="controls">
+            <p><strong>3. Pilih Warna:</strong></p>
+            <div class="palette">
+                <div class="color-circle" style="background: #ff0000;" onclick="setColor('#ff0000')"></div>
+                <div class="color-circle" style="background: #00ff00;" onclick="setColor('#00ff00')"></div>
+                <div class="color-circle" style="background: #0000ff;" onclick="setColor('#0000ff')"></div>
+                <div class="color-circle" style="background: #ffff00;" onclick="setColor('#ffff00')"></div>
+                <div class="color-circle" style="background: #ffa500;" onclick="setColor('#ffa500')"></div>
+                <div class="color-circle" style="background: #800080;" onclick="setColor('#800080')"></div>
+                <div class="color-circle" style="background: #000000;" onclick="setColor('#000000')"></div>
+                <div class="color-circle" style="background: #ffffff; border: 1px solid #ddd;" onclick="setColor('#ffffff')"></div>
+            </div>
+            <p>Custom:</p>
+            <input type="color" id="colorPicker" onchange="setColor(this.value)">
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <button onclick="clearCanvas()">Hapus Semua</button>
+        <button style="background: #28a745;" onclick="saveImage()">Simpan Karya</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('paintCanvas');
+        const ctx = canvas.getContext('2d');
+        const brushSizeInput = document.getElementById('brushSize');
+        
+        let painting = false;
+        let currentColor = '#000000';
+        let currentTemplate = null;
+
+        // Inisialisasi
+        function init() {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+        }
+
+        // Fungsi menggambar
+        function startPosition(e) {
+            painting = true;
+            draw(e);
+        }
+
+        function finishedPosition() {
+            painting = false;
+            ctx.beginPath();
+        }
+
+        function draw(e) {
+            if (!painting) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            ctx.lineWidth = brushSizeInput.value;
+            ctx.strokeStyle = currentColor;
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        // Logika Warna & Template
+        function setColor(color) {
+            currentColor = color;
+        }
+
+        function loadTemplate(src) {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.src = src;
+            img.onload = () => {
+                clearCanvas();
+                // Gambar template di tengah canvas
+                ctx.drawImage(img, 100, 50, 300, 300);
+                currentTemplate = img;
+            };
+        }
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function saveImage() {
+            const link = document.createElement('a');
+            link.download = 'karyaku.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        // Event Listeners
+        canvas.addEventListener('mousedown', startPosition);
+        canvas.addEventListener('mouseup', finishedPosition);
+        canvas.addEventListener('mousemove', draw);
+
+        init();
+    </script>
+</body>
+</html>
